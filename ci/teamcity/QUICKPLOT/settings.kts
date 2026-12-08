@@ -274,15 +274,15 @@ object Linux_LnxDetermineGitProperties : BuildType({
                 fi
                 
                 echo "-- QP version --"
-                qpversion=$(sed -n 's/^%VERSION[[:space:]]*=[[:space:]]*//p' src/delft3d_matlab/d3d_qp.m)
-                echo QUICKPLOT version: $qpversion
+                qpversion=${'$'}(sed -n 's/^%VERSION[[:space:]]*=[[:space:]]*//p' src/delft3d_matlab/d3d_qp.m)
+                echo QUICKPLOT version: ${'$'}qpversion
                 
                 echo "-- writing gitsettings file --"
                 echo "\\def\\@gitrepository{\\detokenize{`git remote get-url origin`}}" > gitsettings
                 echo "\\def\\@gitbranch{\\detokenize{%teamcity.build.branch%}}" >> gitsettings
                 echo "\\def\\@githashlong{\\detokenize{%build.revisions.revision%}}" >> gitsettings
                 echo "\\def\\@githashshort{\\detokenize{%build.revisions.short%}}" >> gitsettings
-                echo "\\def\\@qpversion{\\detokenize{$qpversion}}" >> gitsettings
+                echo "\\def\\@qpversion{\\detokenize{${'$'}qpversion}}" >> gitsettings
             """.trimIndent()
         }
     }
