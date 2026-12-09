@@ -42,8 +42,8 @@ function S = smsmesh(cmd,FileName)
 %                                                                               
 %-------------------------------------------------------------------------------
 %   http://www.deltaressystems.com
-%   $$
-%   $$
+%   $HeadURL$
+%   $Id$
 
 switch cmd
     case {'open','read'}
