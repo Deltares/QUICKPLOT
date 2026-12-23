@@ -33,6 +33,9 @@ function [h,u] = dambreak(xvec,x0,hl,hr,g,tvec)
 %   Stichting Deltares. All rights reserved.                                     
 %                                                                               
 %-------------------------------------------------------------------------------
+%   http://www.deltaressystems.com
+%   $HeadURL$
+%   $Id$
 
 if hr>hl
     [h,u] = dambreak(-xvec(end:-1:1),-x0,hr,hl,tvec);

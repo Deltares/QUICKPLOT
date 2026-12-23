@@ -215,23 +215,7 @@ else
     index_m_dimension = 1 + find(fidx==M_);
 end
 
-if isfield(FI.Attribute,'Name')
-    gAtts = {FI.Attribute.Name};
-else
-    gAtts = {};
-end
-iSource = ustrcmpi('source',gAtts);
-if iSource > 0
-    is_dflowfm = ~isempty(strfind(FI.Attribute(iSource).Value,'D-Flow FM'));
-else
-    is_dflowfm = false;
-end
-if ~is_dflowfm
-    iHistory = ustrcmpi('history',gAtts);
-    if iHistory > 0
-        is_dflowfm = ~isempty(strfind(FI.Attribute(iHistory).Value,'D-Flow FM'));
-    end
-end
+is_dflowfm = nc_check_dflowfm(FI);
 if FI.NumDomains>1
     args = varargin;
     if load_merged_partitions(FI, domain) && ...
@@ -1100,11 +1084,20 @@ if XYRead || XYneeded || ZRead
             signup = 1;
         end
         j=strmatch('standard_name',Attribs,'exact');
+        if ~isempty(j)
+            standard_name = CoordInfo.Attribute(j).Value;
+        else
+            standard_name = '';
+        end
+        if strcmp(CoordInfo.Type,'z-coordinate: thlyr')
+            standard_name = 'deltares_bed_layers';
+            FormulaTerms = {'layer_thickness:', CoordInfo.Name
+                'z_ref:', [CoordInfo.Name(1:end-5) 'mor_bl']};
+        end
         zLocVar = '';
         zUnitVar = '';
         try
-            if ~isempty(j)
-                standard_name = CoordInfo.Attribute(j).Value;
+            if ~isempty(standard_name)
                 if isnan(Info.TSMNK(N_))
                     HDIMS = {':'};
                     hdims = 2;
@@ -1113,6 +1106,30 @@ if XYRead || XYneeded || ZRead
                     hdims = 2:3;
                 end
                 switch standard_name
+                    case 'deltares_bed_layers'
+                        zrefvar = formvar(FormulaTerms, 'z_ref');
+                        thlyrvar = formvar(FormulaTerms, 'layer_thickness');
+                        [zref, status] = qp_netcdf_get(FI,zrefvar,Props.DimName,idx,getOptions{:});
+                        idx_all_k_above = idx;
+                        idx_all_k_above{K_} = 1:max(idx{K_});
+                        [thlyr, status] = qp_netcdf_get(FI,thlyrvar,Props.DimName,idx_all_k_above,getOptions{:});
+                        zUnitVar = zrefvar;
+                        k_interface_indices = unique([idx{K_}-1 idx{K_}]);
+                        %
+                        Z = zeros(szData);
+                        for t = 1:size(Z,1)
+                            for k = 0:max(idx{K_})
+                                if k == 0
+                                    fld = zref(t,HDIMS{:});
+                                else
+                                    fld = fld - thlyr(t,HDIMS{:},k);
+                                end
+                                k_requested = find(k_interface_indices == k);
+                                for ki = k_requested(:)'
+                                    Z(t,HDIMS{:},ki) = fld;
+                                end
+                            end
+                        end
                     case 'atmosphere_ln_pressure_coordinate'
                         if isempty(FormulaTerms), error(FTerror), end
                         p0var = formvar(FormulaTerms, 'p0');

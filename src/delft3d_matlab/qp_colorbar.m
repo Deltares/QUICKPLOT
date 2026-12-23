@@ -15,6 +15,11 @@ function handle=qp_colorbar(varargin)
 %   If called with COLORBAR(H) or for an existing colorbar, don't change
 %   the NextPlot property.
 
+%-------------------------------------------------------------------------------
+%   http://www.deltaressystems.com
+%   $HeadURL$
+%   $Id$
+
 rloc=[];
 loc = 'vert';
 h = [];

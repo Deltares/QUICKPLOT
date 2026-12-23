@@ -150,7 +150,7 @@ if isfield(nc,'DataSet')
     nc.Dataset = DataSet;
 end
 nvars = length(nc.Dataset);
-%ngatts = length(nc.Attribute);
+is_dflowfm = nc_check_dflowfm(nc);
 
 [nc.Dimension(1:ndims).Type     ] = deal('unknown');
 [nc.Dataset(1:nvars).Info       ] = deal([]);
@@ -353,6 +353,12 @@ for ivar = 1:nvars
         Attribs = {Info.Attribute.Name};
     else
         Attribs = {};
+    end
+    %
+    if is_dflowfm
+        if strncmp(fliplr(Info.Name),fliplr('_thlyr'),6)
+            nc = setType(nc,ivar,idim,'z-coordinate: thlyr');
+        end
     end
     %
     % character variables are labels
