@@ -220,7 +220,7 @@ try
         fileName = [log_file '_' extra_files{ifile} e];
         extlog.(fName).filename = fileName;
         %
-        extlog.(fName).fid = fopen([log_path filesep fileName],'w','n','US-ASCII');
+        extlog.(fName).fid = fopen([log_path,fs,fileName],'w','n','US-ASCII');
         extlog.(fName).empty = true;
     end
     %
@@ -344,9 +344,9 @@ try
                 if isempty(dir('logfiles'))
                     ensure_directory('logfiles');
                 end
-                macrofiles=dir(['logfiles' fs '*.qpmacro']);
-                logfiles=dir(['logfiles' fs '*.qplog']);
-                mfiles=dir(['logfiles' fs '*.m']);
+                macrofiles=dir(['logfiles',fs,'*.qpmacro']);
+                logfiles=dir(['logfiles',fs,'*.qplog']);
+                mfiles=dir(['logfiles',fs,'*.m']);
                 logfiles=cat(1,macrofiles,logfiles,mfiles);
                 %
                 % check for reference directory...
@@ -784,7 +784,9 @@ try
                         else
                             new_messages = {};
                         end
-                        if ~isequal(old_messages,new_messages)
+                        old_messages_filtered = strrep_callstack(old_messages);
+                        new_messages_filtered = strrep_callstack(new_messages);
+                        if ~isequal(old_messages_filtered,new_messages_filtered)
                             write_section(logid2,'Reference messages:');
                             if isempty(old_messages)
                                 write_log(logid2,'None.')
@@ -799,7 +801,8 @@ try
                             else
                                 for i_message = 1:length(new_messages)
                                     line = new_messages{i_message};
-                                    [same,i_old] = ismember(line,old_messages);
+                                    % the check should be performed on the filtered lines
+                                    [same,i_old] = ismember(new_messages_filtered{i_message},old_messages_filtered);
                                     if same
                                         old_messages(i_old) = [];
                                         write_log(logid2,'> %s',protected(line));
@@ -808,7 +811,7 @@ try
                                     end
                                 end
                             end
-                            write_messages([logfile '_messages.txt'],new_messages);
+                            write_messages([logfile '_messages.txt'],new_messages_org);
                             %
                             if ~isequal(lgcolor,Color.Failed)
                                 lgcolor=Color.Failed;
@@ -1145,6 +1148,22 @@ else
             str = strrep(str,'>','&#62;'); % &gt;
             str = strrep(str,'"','&#34;'); % &quot;
             str = strrep(str,'''','&#39;'); % &apos;
+    end
+end
+
+
+function new_messages = strrep_callstack(messages)
+new_messages = messages;
+if strcmp(filesep,'/')
+    other_filesep = '\';
+else
+    other_filesep = '/';
+end
+for i = 1:length(new_messages)
+    tokens = regexp(new_messages{i},'In ([\w/\\]+) at line (\d+):','tokens');
+    if ~isempty(tokens)
+        location = strrep(tokens{1}{1},other_filesep,filesep);
+        new_messages{i} = sprintf('In %s at line xx:',location);
     end
 end
 
